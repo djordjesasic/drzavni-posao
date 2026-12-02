@@ -18,10 +18,15 @@ key is stored in info like any other.
 Concurrency: another process (dp enrich) may set a running step back to 'pending'
 because its input changed meanwhile. The finishing run then keeps 'pending' instead of
 marking the step done, so the next run picks the new input up.
+
+Durability: the files a step wrote are flushed to disk (os.sync) before the step is
+marked done. Otherwise a power loss right after a step can leave the database saying
+done while the files are empty (episode 635, 2026-11-18: a 0-byte audio file).
 """
 
 import json
 import logging
+import os
 import sqlite3
 import time
 from collections.abc import Callable, Iterable
@@ -154,6 +159,7 @@ def run_step(
         # neither failed nor delayed; the next run picks it up again.
         _set(conn, episode_id, step, status="pending", error="interrupted")
         raise
+    os.sync()  # see Durability in the docstring
     elapsed = round(time.monotonic() - t0, 2)
     later = STEPS[STEPS.index(step) + 1 :] if step in STEPS else ()
     with conn:  # one transaction: never done here while downstream still looks done

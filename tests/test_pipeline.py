@@ -385,3 +385,20 @@ def test_unchanged_counts_only_if_done_before(tmp_path: Path) -> None:
     conn.commit()
     pipeline.run_step(conn, 1, "transcribe", "v1", lambda: {pipeline.UNCHANGED: True}, force=True)
     assert _status(conn)["speakers"] == "pending"
+
+
+def test_step_files_are_flushed_to_disk_before_the_step_is_done(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    conn = _db(tmp_path)
+    _episode(conn, 1, "v1")
+    seen: list[str] = []
+
+    def sync() -> None:
+        row = conn.execute("SELECT status FROM episode_steps WHERE step='download'").fetchone()
+        seen.append(row[0])
+
+    monkeypatch.setattr(pipeline.os, "sync", sync)
+    pipeline.run_step(conn, 1, "download", "v1", lambda: {})
+    assert seen == ["running"]  # synced before 'done' was written
+    assert pipeline.is_done(conn, 1, "download", "v1")
