@@ -52,3 +52,12 @@ def test_vision_model_sends_frames_and_needs_the_video(
     assert info is not None and "error" not in info
     assert "kadrove" in seen["system"]
     assert [b["type"] for b in seen["images"]] == ["text", "image"]
+
+
+def test_extract_takes_no_frame_right_at_the_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    video = _video(tmp_path / "v.mkv", 15)
+    # 15.02 s long: the frame at 15.00 s would be 0.02 s before the end, where ffmpeg finds none.
+    monkeypatch.setattr(frames, "duration_s", lambda p: 15.02)
+    assert [ms for ms, _ in frames.extract(video, every_s=10, width=256)] == [5000]
