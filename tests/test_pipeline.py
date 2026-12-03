@@ -402,3 +402,22 @@ def test_step_files_are_flushed_to_disk_before_the_step_is_done(
     pipeline.run_step(conn, 1, "download", "v1", lambda: {})
     assert seen == ["running"]  # synced before 'done' was written
     assert pipeline.is_done(conn, 1, "download", "v1")
+
+
+def test_fetch_video_waits_for_the_daily_pause_before_each_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    conn = _db(tmp_path)
+    for eid in (1, 2):
+        _episode(conn, eid, f"v{eid}")
+    events: list[str] = []
+    s = SimpleNamespace(video_height=480, data_dir=tmp_path, pause_start="18:55", pause_end="20:00")
+    monkeypatch.setattr(cli, "_db", lambda: conn)
+    monkeypatch.setattr(cli, "get_settings", lambda: s)
+    monkeypatch.setattr(cli, "wait_if_paused", lambda *a, **k: events.append("pause-window"))
+    monkeypatch.setattr(cli.transcribe_steps, "polite_pause", lambda s: events.append("polite"))
+    monkeypatch.setattr(
+        cli.download, "fetch_video", lambda vid, eid, d, h: events.append(f"get {eid}") or {}
+    )
+    cli.cmd_fetch_video(argparse.Namespace(episodes="1,2", limit=0, force=False))
+    assert events == ["pause-window", "get 1", "polite", "pause-window", "get 2"]

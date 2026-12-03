@@ -41,6 +41,18 @@ if failed:
     print("failed (episode, step, attempts, retry after UTC, error):")
     for row in failed:
         print("  ", row)
+# Videos (for the frames in descriptions): fetch-video changes no step, so count files.
+import time
+from pathlib import Path
+
+ids = [r[0] for r in c.execute(f"SELECT e.id FROM episodes e WHERE {active} ORDER BY e.id")]
+vids = {int(p.stem): p.stat() for p in Path("/data/video").glob("*.mkv") if p.stem.isdigit()}
+have = [i for i in ids if i in vids and vids[i].st_size > 0]
+missing = [i for i in ids if i not in have]
+recent = sum(1 for i in have if vids[i].st_mtime > time.time() - hours * 3600)
+print(f"videos: {len(have)} / {total}; missing {len(missing)}"
+      f"{' (first: ' + ', '.join(map(str, missing[:5])) + ')' if missing else ''};"
+      f" downloaded in the last {hours} h: {recent}")
 row = c.execute(
     "SELECT at, cpu_c, gpu_c, nvme_c, ram_c, state, episode_id FROM worker_health"
     " ORDER BY at DESC LIMIT 1"

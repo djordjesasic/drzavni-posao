@@ -18,6 +18,7 @@ from dp.eval import run as eval_run
 from dp.index import embed as embed_client
 from dp.index import notes as index_notes
 from dp.index import search as index_search
+from dp.schedule import wait_if_paused
 from dp.services import check_services
 from dp.transcribe import download, speakers
 from dp.transcribe import steps as transcribe_steps
@@ -242,6 +243,7 @@ def cmd_fetch_video(args: argparse.Namespace) -> None:
             continue
         if n:
             transcribe_steps.polite_pause(s)
+        wait_if_paused(s.pause_start, s.pause_end)  # many downloads: mass processing
         try:
             info = download.fetch_video(vid, eid, s.data_dir, s.video_height)
             print(f"{eid}: {json.dumps(info)}", flush=True)
