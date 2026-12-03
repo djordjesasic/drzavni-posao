@@ -101,8 +101,14 @@ SeasonOf = Callable[[list[str]], int | None]
 PARSERS: dict[str, tuple[Classifier, SeasonOf]] = {"drzavni_posao": (classify, season_of)}
 
 
-def build_episodes(conn: sqlite3.Connection, parser: str = "drzavni_posao") -> BuildResult:
-    """Classify all videos and sync the episodes table (idempotent; rows are only retired)."""
+def build_episodes(
+    conn: sqlite3.Connection,
+    parser: str = "drzavni_posao",
+    exclude: frozenset[str] = frozenset(),
+) -> BuildResult:
+    """Classify all videos and sync the episodes table (idempotent; rows are only retired).
+    `exclude`: video ids the owner says are no episodes ([catalog] exclude); they count as
+    gags, so an episode row they had is retired."""
     if parser not in PARSERS:
         raise ValueError(
             f"unknown catalog parser {parser!r}; known: {sorted(PARSERS)}. "
@@ -120,6 +126,8 @@ def build_episodes(conn: sqlite3.Connection, parser: str = "drzavni_posao") -> B
         for r in rows:
             playlists = json.loads(r["playlists"])
             p = classify_title(r["title"], playlists, r["duration_s"])
+            if r["video_id"] in exclude:
+                p = Parsed("gag", "owner: not an episode ([catalog] exclude)")
             by_kind[p.kind] = by_kind.get(p.kind, 0) + 1
             conn.execute(
                 "UPDATE videos SET kind=?, kind_reason=? WHERE video_id=?",

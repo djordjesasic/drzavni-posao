@@ -52,6 +52,8 @@ class Settings:
     whisper_prompt: str = ""
     # [catalog] parser: how video titles become episodes (dp.catalog.classify)
     catalog_parser: str = "drzavni_posao"
+    # [catalog] exclude: video ids the owner took out (no episodes, e.g. bloopers)
+    catalog_exclude: frozenset[str] = frozenset()
 
     @property
     def seed_dir(self) -> Path:
@@ -99,6 +101,7 @@ def get_settings() -> Settings:
         locks_dir=Path(paths.get("locks_dir", "/locks")),
         whisper_prompt=raw["transcribe"].get("prompt", ""),
         catalog_parser=raw.get("catalog", {}).get("parser", "drzavni_posao"),
+        catalog_exclude=frozenset(raw.get("catalog", {}).get("exclude", [])),
         whisper_url=services["whisper_url"],
         llama_url=services["llama_url"],
         pause_start=schedule["pause_start"],

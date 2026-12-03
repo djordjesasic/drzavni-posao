@@ -8,6 +8,12 @@ title = "Državni posao"
 [catalog]
 # How channel video titles become episodes (dp.catalog.classify.PARSERS).
 parser = "drzavni_posao"
+# Videos that are no episodes even though the title says so; they become gags and their
+# episode rows are retired (owner, 2026-12-03: behind the scenes and bloopers).
+exclude = [
+  "TvdSNY_Zn6k",  # 10006 Specijal (01.01.2014.): how it was filmed, bloopers
+  "5hReCydMHTw",  # 10007 Masoni specijal (02.01.2014.): bloopers from "Masoni"
+]
 
 [paths]
 # Paths inside the containers. /data is this series' data folder on the mini PC

@@ -222,3 +222,18 @@ def test_steps_reset_when_retired_id_returns_with_another_video(tmp_path: Path) 
     r = build_episodes(conn)
     assert r.steps_reset == [6]
     assert _steps(conn) == [5]
+
+
+def test_excluded_video_is_retired_and_other_specials_keep_their_ids(tmp_path: Path) -> None:
+    conn = _db(tmp_path)
+    _video(conn, "s1", "DRŽAVNI POSAO [HQ] - Specijal (01.01.2014.)", [])
+    _video(conn, "s2", "DRŽAVNI POSAO [HQ] - Novogodišnji specijal (31.12.2014.)", [])
+    build_episodes(conn)
+    assert _special_ids(conn) == {"s1": SPECIAL_ID_BASE + 1, "s2": SPECIAL_ID_BASE + 2}
+    r = build_episodes(conn, exclude=frozenset({"s1"}))
+    assert _special_ids(conn) == {"s2": SPECIAL_ID_BASE + 2}
+    assert r.by_kind["gag"] == 1
+    row = conn.execute(
+        f"SELECT retired, retired_video_id FROM episodes WHERE id={SPECIAL_ID_BASE + 1}"
+    )
+    assert tuple(row.fetchone()) == (1, "s1")

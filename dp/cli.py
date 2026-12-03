@@ -86,7 +86,8 @@ def cmd_catalog_build(args: argparse.Namespace) -> None:
             f"steps are running {[tuple(b) for b in busy]}: stop the worker first "
             "(scripts/worker.sh stop), or use --force"
         )
-    r = classify.build_episodes(conn, get_settings().catalog_parser)
+    s = get_settings()
+    r = classify.build_episodes(conn, s.catalog_parser, s.catalog_exclude)
     print(f"episodes: {r.episodes}, specials: {r.specials}")
     print(f"videos by kind: {dict(sorted(r.by_kind.items()))}")
     print(f"duplicate episode numbers: {r.duplicates}")
