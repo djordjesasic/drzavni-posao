@@ -1,3 +1,4 @@
+import json
 import wave
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from test_enrich import SEED, _settings  # tests/ is on sys.path (pytest rootdir
 
 from dp.catalog.characters import load_seed, parse_seed
 from dp.db import connect, migrate
+from dp.enrich.prompt import PROMPT_VERSION
 from dp.transcribe import speakers
 
 # Fake "voices": each actor is a constant signal level; the fake embedder maps a
@@ -99,3 +101,36 @@ def test_profiles_and_speakers_step(tmp_path: Path) -> None:
     assert res["labelled"] == 2
     rows = conn.execute("SELECT actor FROM segments WHERE episode_id=2 ORDER BY idx")
     assert [r[0] for r in rows] == ["torbica", speakers.OTHER, None, None]
+
+
+def test_secondary_voice_only_where_the_description_shows_the_character(tmp_path: Path) -> None:
+    s = _settings(tmp_path)  # index_enrich_models: ("sonnet",)
+    conn = connect(s.db)
+    migrate(conn)
+    load_seed(conn, parse_seed(SEED))
+    conn.execute("INSERT INTO videos (video_id, title, raw) VALUES ('v', 't', '{}')")
+    conn.execute("INSERT INTO episodes (id, video_id, title) VALUES (7, 'v', 't')")
+    vec = np.ones(4, dtype=np.float32)
+    profiles = {
+        a: vec for a in ("cvarkov", "torbica", "boskic", "grof_sekeresi", "zivica_kizdobranski")
+    }
+    main = ["boskic", "cvarkov", "torbica"]
+    # No description yet: the main voices only.
+    assert sorted(speakers.episode_profiles(s, conn, 7, profiles)) == main
+
+    def describe(chars: list[dict[str, str]]) -> None:
+        conn.execute(
+            "INSERT OR REPLACE INTO enrichment (episode_id, model, prompt_version, status, data, "
+            "video_id) VALUES (7, 'sonnet', ?, 'done', ?, 'v')",
+            (PROMPT_VERSION, json.dumps({"characters": chars})),
+        )
+
+    describe([{"id": "grof_sekeresi", "presence": "na_ekranu"},
+              {"id": "zivica_kizdobranski", "presence": "imitiran"}])  # fmt: skip
+    assert sorted(speakers.episode_profiles(s, conn, 7, profiles)) == [
+        *main[:2],
+        "grof_sekeresi",
+        "torbica",
+    ]
+    describe([{"id": "zivica_kizdobranski", "presence": "pominje_se"}])
+    assert sorted(speakers.episode_profiles(s, conn, 7, profiles)) == main

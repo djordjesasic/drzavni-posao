@@ -2,8 +2,16 @@
 
 The voice gives the actor, not the character: an actor also plays other roles and
 imitates people, so the character is decided later from context (enrichment).
+
+Profiles of other characters (not kind 'glavni') are used only in episodes whose
+description says the character is on screen. With all profiles everywhere, guests and
+changed voices of the main actors went to the nearest secondary voice: 68% of Grof
+Sekereši and 78% of Živica labels were in episodes without them (owner check of the
+specials, 2026-12-03). An episode without a description gets the main voices only;
+`run --steps speakers --force` after the description adds the others.
 """
 
+import json
 import logging
 import re
 import sqlite3
@@ -15,6 +23,7 @@ import numpy as np
 import yaml
 
 from dp.config import Settings
+from dp.db import active_video_id
 
 log = logging.getLogger(__name__)
 
@@ -207,9 +216,27 @@ def load_profiles(conn: sqlite3.Connection) -> dict[str, np.ndarray]:
     return {r[0]: np.frombuffer(r[1], dtype=np.float32) for r in rows}
 
 
+def episode_profiles(
+    s: Settings, conn: sqlite3.Connection, eid: int, profiles: dict[str, np.ndarray]
+) -> dict[str, np.ndarray]:
+    """The profiles to use in this episode: main characters always, any other one only
+    when the episode's description has that character on screen (see the docstring)."""
+    from dp.enrich.store import index_description  # here: dp.enrich.prompt imports us
+
+    main = {r[0] for r in conn.execute("SELECT id FROM characters WHERE kind='glavni'")}
+    seen: set[str] = set()
+    row = index_description(conn, eid, s.index_enrich_models, active_video_id(conn, eid))
+    if row is not None:
+        chars = json.loads(row["data"]).get("characters") or []
+        seen = {
+            c.get("id") for c in chars if isinstance(c, dict) and c.get("presence") == "na_ekranu"
+        }
+    return {a: p for a, p in profiles.items() if a in main or a in seen}
+
+
 def do_speakers(s: Settings, conn: sqlite3.Connection, eid: int, embed: Embedder) -> dict[str, Any]:
     """Label every segment of at least MIN_SEGMENT_S with an actor (or OTHER)."""
-    profiles = load_profiles(conn)
+    profiles = episode_profiles(s, conn, eid, load_profiles(conn))
     x = read_wav(s.work_dir / str(eid) / "audio.wav")
     segs = conn.execute(
         "SELECT idx, start_ms, end_ms FROM segments WHERE episode_id=? ORDER BY idx", (eid,)
@@ -237,5 +264,6 @@ def do_speakers(s: Settings, conn: sqlite3.Connection, eid: int, embed: Embedder
     return {
         "segments": len(segs),
         "labelled": len(long),
+        "voices": sorted(profiles),
         "actors": dict(sorted(counts.items())),
     }
