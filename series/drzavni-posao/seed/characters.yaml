@@ -123,7 +123,7 @@ samo_u_prici:
   - id: milan_torbica
     ime: Milan Torbica
     vrsta: samo_u_prici
-    nadimci: []
+    nadimci: [Milan]  # Milan: dodato iz izveštaja o kvalitetu (2026-12-04)
     opis: Draganov mlađi sin
 
   - id: milica_torbica
@@ -226,7 +226,7 @@ samo_u_prici:
     ime: Dane od Šljive do Banane
     vrsta: samo_u_prici
     nadimci: [Dane]
-    opis: drži piljarnicu „Od šljive do banane“ na pijaci, gde prodaje Vida; ne mešati sa Danetom (bivši grof Sekereši)
+    opis: Torbičin rođak; drži piljarnicu „Od šljive do banane“ na pijaci, gde prodaje Vida; žena mu je Danica; Torbica pominje „rođaka Daneta“ (262, 329) i jednom „rođaka Daneta stolara“ (726 „Ikea“, nije isti); ne mešati sa Danetom (bivši grof Sekereši)
 
   - id: joja
     ime: Joja
@@ -347,8 +347,8 @@ sa_wikipedije:
   - id: mirko_cemes
     ime: Mirko Cemeš
     vrsta: samo_u_prici
-    nadimci: [Cemeš]
-    opis: Torbičin poslovođa
+    nadimci: [Cemeš, Mirkec]
+    opis: Torbičin prvi poslovođa iz Bosna lijeka; Dragan prica dozivljaje iz kamiona sa njim dok je vozio za Bosna lijek; Boskicu i Cvarkovu je neprijatno jer shvataju da je Mirko bio homoseksualac, a Torbica to nikad ne shvata i izbegavaju da mu to kazu.
 
   - id: gospodja_bugarski
     ime: Gospođa Bugarski
@@ -427,3 +427,175 @@ sa_wikipedije:
     vrsta: samo_u_prici
     nadimci: [Vida]
     opis: prodavačica u piljari kod Daneta (Od Šljive do Banane)
+
+  - id: jaroslav
+    ime: Jaroslav
+    vrsta: samo_u_prici
+    nadimci: [Jaro]
+    opis: verovatno radnik iz ekonomata u firmi (vlasnik nije siguran); ne mešati sa drugim Jaroslavima iz priča (Jaroslav Durek, Jaroslav u Stoteksu, Jaroslav iz Glažara)
+
+  - id: zdravko
+    ime: Zdravko
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: Draganov rodjak koji radi u policiji
+
+  - id: batrovic
+    ime: Batrović
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: funkcioner koji je zapravo bio finansijski direktor (na papiru) ali je sve poslove finansijskog direktora obavljao Cvarkov. Tek u kasnijim sezonama Dragan prebacuje Cvarkovu da je zapravo Batrovic bio finansijski direktor, Cvarkov uvek dodajen na to "ali samo na papiru". Ratni invalid iz drugog svetskog rata i narodni heroj.
+
+  - id: sasa_iz_banke
+    ime: Saša iz banke
+    vrsta: samo_u_prici
+    nadimci: [Šaša iz banke]
+    opis: radnik banke u kojoj je Dragan Torbica zaduzen kreditom u svajcarcima
+
+  - id: bojana
+    ime: Bojana
+    vrsta: na_ekranu
+    nadimci: [Bokica, Bojana Bović]
+    opis: zaposlena u firmu preko veze u vreme kada je cvarkov postavljen na v.d generalnog privremeno. iz bogate porodice, ubrzo prebacena u kadrovsko. boskic pokusavao vezu sa njom; ispostavlja se da se njihove porodice poznaju; zenski ekvivalent boskica.
+
+  - id: slavica_torbica
+    ime: Slavica
+    vrsta: samo_u_prici
+    nadimci: [Slavica, snajka]
+    opis: Torbičina snajka, devojka pa žena njegovog sina Milana; veridba i svadba, dete, sele se u Temerin
+
+# Predlozi iz izveštaja o kvalitetu (reports/kvalitet-faza-2.md), 2026-12-04: napisano iz
+# opisa epizoda i transkripta, vlasnik pregleda. Broj u zagradi: epizode u kojima ga opis
+# navodi kao nepoznato ime; primeri epizoda su tu da se proveri.
+iz_izvestaja_kvaliteta:
+  - id: graor
+    ime: Graor
+    vrsta: samo_u_prici
+    nadimci: [petao Graor]
+    opis: Čvarkovljev beli petao sa dugim repom; vodi ga na sajam i borbe petlova, uginuo i završio u supi zbog Torbice, uramljena slika u kancelariji (19, 38, 94, 163, 244, 391)
+
+  - id: deda_ignjat
+    ime: Deda Ignjat
+    vrsta: samo_u_prici
+    nadimci: [Ignjat]
+    opis: Čvarkovljev deda (o njemu priča uglavnom Čvarkov); preduzetnik inovator iz Čvarkovljevih priča (gumeni prezervativi, krenuo peške na Berlin, glasao za prisajedinjenje 1918) (65, 560, 1127, 1136)
+
+  - id: jakovljevic
+    ime: Jakovljević
+    vrsta: samo_u_prici
+    nadimci: [razredni Jakovljević]
+    opis: Čvarkovljev razredni starešina u ugostiteljskoj školi, poslastičar; navodno kuvao Titu (1150, 1159, 1166, 1178, 1197)
+
+  - id: lukijan
+    ime: Lukijan
+    vrsta: samo_u_prici
+    nadimci: [Big Lule, mađioničar Lukijan]
+    opis: cirkuski mađioničar iz Tovariševa kod koga je Čvarkov radio kao mlad (hipnoza, dresirane buve); umro sa 107 ili 108 godina (501, 977, 1762, 2324)
+
+  - id: julkica_kucurski
+    ime: Julkica Kucurski
+    vrsta: na_ekranu
+    nadimci: [Julkica]
+    opis: Bačvanka, postaje šef sektora pa zamenica direktora; uvodi rad vikendom, tera Torbicu da je vozi u vreme kad je Cvarkov vratio Torbicu u vozni park jer su se posvadjali; igra je gostujuća glumica (1627, 1628, 1654, 1679, 1751)
+
+  - id: radovan_sindikat
+    ime: Radovan
+    vrsta: samo_u_prici
+    nadimci: [Radovan iz sindikata]
+    opis: „legenda sindikata“ u firmi; organizuje izlete u banju, naplaćuje članarinu; Torbica i Čvarkov ga zovu telefonom (1856, 1926, 2092, 2142, 2240)
+
+  - id: boboljusak
+    ime: Boboljusak
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: Torbičin prvi šef u voznom parku; Boškić je posle nasledio njegovo mesto; umro (838), ali se i kasnije pominje u pričama o Marjanovićevim vremenima (2417, 2522)
+
+  - id: pacanga
+    ime: Pačanga
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: Čvarkovljev drugar sa Pejićevih salaša, snalažljiv trgovac; sa Ćopicom napravio videoklub Trocadero, ima „kontrolni paket“ u selidbenoj firmi (1638, 1690, 1720, 1737, 1738)
+
+  - id: copica
+    ime: Ćopica
+    vrsta: samo_u_prici
+    nadimci: [Čopica]
+    opis: drugar sa Pejićevih salaša iz Zozonove ekipe (sa Sinišom, Živanom, Šefkijom); radio za Čvarkova na pilićima pa prešao kod Bele Mihalja; kolekcionar video kaseta (1042, 1413, 1553, 1559, 1690)
+
+  - id: sinisa_salas
+    ime: Siniša
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: drugar sa Pejićevih salaša, pajdaš Ćopice i Zozona; ne mešati sa Sinišom Slavkovićem iz firme (1042, 1506, 1553)
+
+  - id: silobad
+    ime: Šilobad
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: Torbičin kum, drži poljoprivrednu apoteku („poljoapoteka“); pije („99% neće piti“), bandera-rakija; odbio da zaposli Milana (776, 1108, 1217, 1586, 1649, 1779)
+
+  - id: branja
+    ime: Branja
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: Torbičin krajiški drug; sa Jojom gradio „trupleks“, ima diskont sa halom i viljuškarima, šalje šljivovicu (447, 463, 483, 2174, 2392)
+
+  - id: debeli_sava
+    ime: Debeli Sava
+    vrsta: na_ekranu
+    nadimci: [Sava]
+    opis: Čvarkovljev školski drug iz Novog Sada, pevao u Beogradu („Hit nedelje“), juri Čvarkova da ga časti; jednom u kancelariji (1891, igra ga glumac gostujuci glumac) (571, 618, 698, 2542)
+
+  - id: komsija_boro
+    ime: Boro
+    vrsta: samo_u_prici
+    nadimci: [komšija Boro, Bora, komšija Bora]
+    opis: Torbičin komšija iz zgrade i predsednik kucnog saveta; žali se na miris sa Torbičine terase i preti inspekcijom, ne da Milanovom bendu da vežba; žena mu je Vida (ne prodavačica iz piljare) (535, 570, 655)
+
+  - id: baba_joka
+    ime: Baba Joka
+    vrsta: samo_u_prici
+    nadimci: [baba Joka]
+    opis: vidarka i gatara iz Torbičinog zavičaja (namešta kosti, leči dimom sena, gleda u karte); uz jedan opis piše „Torbičina baba“, nije sigurno (727, 1363, 1917, 2160) ne mesati sa Draganovom unukom Miom koju dragan zove Joka.
+
+  - id: karanovic
+    ime: Karanović
+    vrsta: samo_u_prici
+    nadimci: [Rajko Karanović]
+    opis: sin Radmile Karanović (rođene Pejn), velike ljubavi Lazara Malinačkog, postao mafijaš; priča o grobu njegove majke prodatom drugome - grob njegove majke je dragan dao nekom drugom u zamenu za prolazak na tehnickom pregledu za njegovu ladu, zbog toga karanovic kidnapuje arhivatore koje kasnije beze; kriju se pod lažnim imenima na selu u Bosni. (1840 Lada na tehničkom, 1841-1849)
+
+  - id: sabine
+    ime: Sabine Hengirt
+    vrsta: samo_u_prici
+    nadimci: [Sabine, Sabina]
+    opis: Nemica, Boškićeva bivša devojka; udala se za Torbičinog tetka Radenka Salapuru u Minhenu (262, 352, 469, 570, 1828)
+
+  - id: bozicic
+    ime: Božićić
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: kolega iz firme, sa Ličinom i Lončarom skenira predmete; „radi previše“; politički preletač (Šešelj pa Koštunica); udao ćerku (433, 546, 547, 556, 690), dobio otkaz
+
+  - id: milun
+    ime: Milun
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: Boškićev rođak sa sela (u opisima iz Arilja i iz Lopaša) koji mu dolazi u goste i useljava se (562, 805)
+
+  - id: cika_franjo
+    ime: Čika Franjo
+    vrsta: samo_u_prici
+    nadimci: [Čika Franja]
+    opis: fratar iz Čvarkovljevih priča (o njemu priča skoro samo Čvarkov); komšija koji mu je davao časove latinskog, išao u sjemenište, imao belgijskog ovčara; „Čika Franja“ iz Torbičine priče o bioskopu u Plješevici je drugi čovek (1765, 1781, 1952, 2457)
+
+  - id: omer
+    ime: Omer
+    vrsta: samo_u_prici
+    nadimci: []
+    opis: vlasnik pekare preko puta firme
+
+  - id: goranka_kukic
+    ime: Goranka Kukic
+    vrsta: samo_u_prici
+    nadimci: [Goranka, Gorankica]
+    opis: drugarica iz odeljenja Milice Torbice
