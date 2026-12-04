@@ -5,9 +5,10 @@ import json
 import logging
 import signal
 import sqlite3
+import sys
 from pathlib import Path
 
-from dp import pilot, pipeline, worker
+from dp import pilot, pipeline, quality, worker
 from dp.catalog import characters, classify, export, youtube
 from dp.config import get_settings
 from dp.db import active_video_id, connect, migrate
@@ -255,6 +256,16 @@ def cmd_fetch_video(args: argparse.Namespace) -> None:
         raise SystemExit(f"{len(failed)} episode(s) failed: {failed}")
 
 
+def cmd_quality_report(args: argparse.Namespace) -> None:
+    """Markdown on stdout (unknown names, text flags); a one-line summary on stderr."""
+    s = get_settings()
+    conn = _db()
+    noted = set(index_notes.load(s.seed_dir))
+    text, summary = quality.report(conn, s.index_enrich_models, noted, args.min_episodes)
+    sys.stdout.write(text)
+    print(json.dumps(summary), file=sys.stderr)
+
+
 def cmd_enrich_batch(args: argparse.Namespace) -> None:
     s = get_settings()
     conn = _db()
@@ -383,6 +394,9 @@ def main() -> None:
     en.add_argument("--limit", type=int, default=0)
     en.add_argument("--force", action="store_true", help="redo episodes already described")
     en.set_defaults(func=cmd_enrich)
+    qr = sub.add_parser("quality-report", help="unknown names and text flags, as Markdown")
+    qr.add_argument("--min-episodes", type=int, default=3, help="table: names in this many")
+    qr.set_defaults(func=cmd_quality_report)
     eb = sub.add_parser("enrich-batch", help="descriptions through the Message Batches API")
     eb.add_argument("action", choices=["submit", "collect", "status"])
     eb.add_argument("--model", default="sonnet_vision")
