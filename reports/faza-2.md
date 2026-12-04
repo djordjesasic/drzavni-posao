@@ -1,16 +1,15 @@
 # Faza 2 – puna obrada: izveštaj
 
-Stanje 3. 12. 2026. Svih 2.557 epizoda (2.538 redovnih i 19 specijala, 371 h zvuka) ima transkript,
-govornike, opis sa kadrovima i indeks. Uslov iz PLAN-a (najmanje 98%) je ispunjen. Tri epizode
-imaju neupotrebljiv transkript i treba ih ponoviti (vidi „Kontrola kvaliteta“). Tačke 4 i 5 plana
-(rast registra i drugi prolaz za imena) nisu urađene i predlažem ih za sledeći korak.
+Stanje 3. 12. 2026. Svih 2.555 epizoda (2.538 redovnih i 17 specijala, 371 h zvuka) ima transkript,
+govornike, opis sa kadrovima i indeks. Uslov iz PLAN-a (najmanje 98%) je ispunjen. Specijale 10006 i
+10007 (snimanje i gegovi) si izbacio. Tačke 4 i 5 plana (rast registra i drugi prolaz za imena) nisu
+urađene i predlažem ih za sledeći korak.
 
 ## Mere
 
 | Mera | Prag | Rezultat | Ocena |
 | --- | --- | --- | --- |
-| Epizode sa svim koracima | ≥ 98% | **2.557 / 2.557** (3 sa lošim transkriptom: 99,9% upotrebljivo) | da |
-| Ostatak na listi sa razlogom | sve | 820, 2386, 328 (ispod) | da |
+| Epizode sa svim koracima | ≥ 98% | **2.555 / 2.555** | da |
 | Nastavak posle prekida | bez ponavljanja | pad mini PC-a 18. 11., restarti workera, pukle SSH veze: ništa nije rađeno dvaput | da |
 | Obzir prema deljenim servisima | 1 deo Whisper-u, pauza 18:55–20:00 | poštovano; izuzeci samo uz tvoje odobrenje (635, 919, `fetch-video` proba) | da |
 
@@ -69,26 +68,44 @@ Najveći problem faze. Worker beleži temperature svakog minuta (25.756 zapisa).
 Automatske provere iz plana, nad svih 2.557 epizoda:
 
 - **Premalo teksta za trajanje** (ispod polovine medijane od 750 znakova u minuti): 11 epizoda.
-  - **Tri su neupotrebljive i treba ih ponovo transkribovati:** 820 „Ponedeljak“ (4 segmenta, samo
-    halucinacije), 2386 „Samo bi se svađali“ (17 segmenata), 328 „Predizborna tišina“ (8 segmenata).
-    Whisper je na celom snimku vraćao „Hvala na sviđanju“, „Življenje“ i slično.
-  - Ostalih osam (1169, 1237, 1238, 1616, 1350, 2298, 475, 309) imaju pravi dijalog, samo malo
-    teksta (duža muzika, „Mjuzikl“ je pevan). Treba ih pogledati, ali verovatno su dobri.
+  - Tvoja provera: sve su ispravne. 820, 2386, 328 i 475 su skoro nemi (Sveti Nikola, nemi film,
+    likovi koji ćute); 1169 i 2298 imaju titlovan razgovor na ekranu; 309 je pevan; 1237, 1238, 1616
+    i 1350 imaju normalan dijalog. Whisper je u nemim epizodama vraćao halucinacije („Hvala na
+    sviđanju“), što je očekivano kad nema govora.
+  - Za tihe epizode tvoji opisi su upisani kao napomene (`seed/notes.yaml`), pa ih pretraga nalazi i
+    bez transkripta.
 - **Ista rečenica tri puta zaredom:** 0 epizoda.
 - **Više od 30% segmenata „drugi“:** 2 epizode, 328 i 820, iste kao gore.
-- **Uzorak od 20 za tvoj pregled:** nije urađen. Predlažem da ga spojimo sa čitanjem specijala.
+- **Uzorak od 20 za tvoj pregled:** umesto njega pročitao si svih 19 specijala; nalazi su u „Govornici“.
 
 ## Govornici
 
+**Greška nađena u tvojoj proveri specijala:** svaki segment je dobijao najbliži od pet glasova, pa su
+gosti (Dule poštar, Biljan Ristić, Jagoda) i Čvarkov iz prve sezone ili dok imitira završavali kao
+Grof Sekereši ili Živica Kiždobranski. Poređenje sa opisima: 68% oznaka Grofa i 78% oznaka Živice
+bilo je u epizodama gde ih nema. Sada se glas sporednog lika koristi samo gde opis kaže da je lik na
+ekranu; ponovo izračunato za 2.402 epizode:
+
+| | Pre | Posle |
+| --- | --- | --- |
+| Grof Sekereši | 10.370 segmenata | 3.403 (samo u 250 epizoda gde je na ekranu) |
+| Živica Kiždobranski | 8.077 | 1.970 (305 epizoda) |
+| drugi | 3.367 | 6.200 |
+
+Ostaju greške u epizodama gde sporedni lik zaista jeste (gost u 10012 kao Grof, Čvarkov sa babom u
+10019 kao Živica). Nova epizoda dobija sporedne glasove tek posle opisa (`run --steps speakers --force`).
+
+Raspodela posle ispravke:
+
 | Glumac / lik | Segmenata | Sati |
 | --- | --- | --- |
-| Čvarkov | 113.636 | 101,5 |
-| Torbica | 117.086 | 101,4 |
-| Boškić | 80.770 | 69,8 |
-| Grof Sekereši | 10.370 | 10,9 |
-| Živica Kiždobranski | 8.077 | 6,9 |
-| drugi (muzika, reklame) | 3.367 | 2,8 |
-| bez oznake (< 1,5 s) | 137.310 | 34,8 |
+| Čvarkov | 115.780 | 103,4 |
+| Torbica | 122.654 | 106,3 |
+| Boškić | 83.096 | 71,8 |
+| Grof Sekereši | 3.403 | 3,4 |
+| Živica Kiždobranski | 1.970 | 1,8 |
+| drugi (muzika, reklame, gosti) | 6.200 | 6,4 |
+| bez oznake (< 1,5 s) | 137.223 | 34,7 |
 
 ## Indeks
 
@@ -105,8 +122,5 @@ Automatske provere iz plana, nad svih 2.557 epizoda:
 
 ## Predlog za sledeće korake
 
-1. Ponoviti transkripciju za 820, 2386 i 328 (možda sa drugačijim podešavanjem, npr. bez početnog
-   prompta), pa im osvežiti opis (~0,1 $).
-2. Ti čitaš transkripte specijala i uzorak od 20; ja popravljam šta nađeš.
-3. `quality-report` + tačke 4 i 5, pa zatvaranje faze 2.
-4. Hladnjaci na RAM-u pre bilo kakve nove masovne transkripcije.
+1. `quality-report` + tačke 4 i 5, pa zatvaranje faze 2.
+2. Hladnjaci na RAM-u pre bilo kakve nove masovne transkripcije.
