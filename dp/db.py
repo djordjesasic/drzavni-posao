@@ -198,6 +198,20 @@ MIGRATIONS: list[str] = [
     """,
     # 13: memory temperature (hottest DDR5 module, spd5118), logged; not a limit yet
     "ALTER TABLE worker_health ADD COLUMN ram_c REAL;",
+    # 14: who is in which episode (PLAN: mentions), rebuilt from scratch by `dp mentions`
+    """
+    CREATE TABLE mentions (
+        episode_id   INTEGER NOT NULL REFERENCES episodes(id),
+        character_id TEXT NOT NULL REFERENCES characters(id),
+        kind         TEXT NOT NULL,  -- na_ekranu | pominje_se | imitiran
+        source       TEXT NOT NULL,  -- opis (description's characters) | ime (unknown_names)
+                                     -- | transkript (name said in a segment)
+        segment_idx  INTEGER,        -- transkript only
+        start_ms     INTEGER         -- transkript only
+    );
+    CREATE INDEX mentions_character ON mentions(character_id, episode_id);
+    CREATE INDEX mentions_episode ON mentions(episode_id);
+    """,
 ]
 
 

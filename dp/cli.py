@@ -8,7 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from dp import pilot, pipeline, quality, worker
+from dp import mentions, pilot, pipeline, quality, worker
 from dp.catalog import characters, classify, export, youtube
 from dp.config import get_settings
 from dp.db import active_video_id, connect, migrate
@@ -256,6 +256,12 @@ def cmd_fetch_video(args: argparse.Namespace) -> None:
         raise SystemExit(f"{len(failed)} episode(s) failed: {failed}")
 
 
+def cmd_mentions(_: argparse.Namespace) -> None:
+    """Rebuild the mentions table (run after seed-characters when the registry grew)."""
+    s = get_settings()
+    print(json.dumps(mentions.build(_db(), s.index_enrich_models), ensure_ascii=False))
+
+
 def cmd_quality_report(args: argparse.Namespace) -> None:
     """Markdown on stdout (unknown names, text flags); a one-line summary on stderr."""
     s = get_settings()
@@ -394,6 +400,9 @@ def main() -> None:
     en.add_argument("--limit", type=int, default=0)
     en.add_argument("--force", action="store_true", help="redo episodes already described")
     en.set_defaults(func=cmd_enrich)
+    sub.add_parser(
+        "mentions", help="who is in which episode, from descriptions and transcripts"
+    ).set_defaults(func=cmd_mentions)
     qr = sub.add_parser("quality-report", help="unknown names and text flags, as Markdown")
     qr.add_argument("--min-episodes", type=int, default=3, help="table: names in this many")
     qr.set_defaults(func=cmd_quality_report)
