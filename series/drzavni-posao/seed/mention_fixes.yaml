@@ -1,0 +1,16 @@
+# Tvoje ispravke prisustva likova: ko je u kojoj epizodi, kad automatski opis greši
+# (flešbek, dvostruka uloga, lik upisan greškom). Ispravka pobeđuje opis.
+#
+# Oblik: broj epizode, pa id lika (iz characters.yaml) i prisustvo:
+#   na_ekranu | pominje_se | imitiran | nema
+# "nema" briše lika iz te epizode, i njegova pominjanja u transkriptu.
+#
+#   426:
+#     boskic_stariji: na_ekranu
+#
+# Posle izmene: bash scripts/deploy.sh, pa bash scripts/dp.sh mentions
+
+426:
+  boskic_stariji: na_ekranu  # flešbek u devedesete, Boškić igra oca (prvo pojavljivanje)
+768:
+  maticar_ristic: nema  # opis ga greškom stavlja na ekran; ime se ne izgovara

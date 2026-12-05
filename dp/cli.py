@@ -259,7 +259,12 @@ def cmd_fetch_video(args: argparse.Namespace) -> None:
 def cmd_mentions(_: argparse.Namespace) -> None:
     """Rebuild the mentions table (run after seed-characters when the registry grew)."""
     s = get_settings()
-    print(json.dumps(mentions.build(_db(), s.index_enrich_models), ensure_ascii=False))
+    try:
+        fixes = mentions.load_fixes(s.seed_dir)
+        res = mentions.build(_db(), s.index_enrich_models, fixes)
+    except ValueError as e:
+        raise SystemExit(f"{mentions.FIXES_FILE}: {e}") from None
+    print(json.dumps(res, ensure_ascii=False))
 
 
 def cmd_quality_report(args: argparse.Namespace) -> None:

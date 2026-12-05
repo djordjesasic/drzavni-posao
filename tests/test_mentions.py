@@ -2,6 +2,8 @@ import json
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from dp import mentions
 from dp.db import connect, migrate
 from dp.enrich.prompt import PROMPT_VERSION
@@ -88,3 +90,32 @@ def test_mentions_from_description_unknown_names_and_transcript(tmp_path: Path) 
     # Rebuilt from scratch: running again gives the same rows.
     mentions.build(conn, ("sonnet",))
     assert conn.execute("SELECT COUNT(*) FROM mentions").fetchone()[0] == len(rows)
+
+
+def test_owner_fixes_win_over_the_description(tmp_path: Path) -> None:
+    conn = _db(tmp_path)
+    _episode(
+        conn,
+        1,
+        {"characters": [{"id": "torbica", "presence": "na_ekranu"}]},
+        ["Torbice, dođi.", "Graor kukuriče."],
+    )
+    fixes = mentions.parse_fixes({1: {"torbica": "nema", "graor": "na_ekranu"}})
+    mentions.build(conn, ("sonnet",), fixes)
+    rows = {tuple(r) for r in conn.execute("SELECT character_id, kind, source FROM mentions")}
+    # Torbica is gone with his transcript mention; Graor is added, and so is his.
+    assert rows == {("graor", "na_ekranu", "vlasnik"), ("graor", "pominje_se", "transkript")}
+
+
+def test_bad_fixes_are_rejected(tmp_path: Path) -> None:
+    for raw, msg in [
+        ({"x": {"torbica": "nema"}}, "episode number"),
+        ({1: {"torbica": "glavni"}}, "is not one of"),
+        ({1: "torbica"}, "expected"),
+    ]:
+        with pytest.raises(ValueError, match=msg):
+            mentions.parse_fixes(raw)
+    with pytest.raises(ValueError, match="nepostojeci"):
+        mentions.build(_db(tmp_path), ("sonnet",), {1: {"nepostojeci": "na_ekranu"}})
+    seed = Path(__file__).parent.parent / "series" / "drzavni-posao" / "seed"
+    assert mentions.load_fixes(seed)[768] == {"maticar_ristic": "nema"}

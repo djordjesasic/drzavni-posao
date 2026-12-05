@@ -9,13 +9,20 @@ Rebuilt from scratch every run, so it follows the registry as the owner grows it
 3. transkript: a segment that says a name or alias of a character from 1 or 2 of the same
    episode, with its time. Only those characters: common words that are also aliases
    ("Sava" the river, "bora" a wrinkle) would otherwise flood the table.
+
+The owner's fixes (seed/mention_fixes.yaml, source "vlasnik") win over 1 and 2: a
+character the description got wrong (a flashback, a double role) or one it put in an
+episode by mistake ("nema": removed, with its transcript mentions).
 """
 
 import json
 import re
 import sqlite3
 from collections import Counter
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 from dp.enrich.store import index_description
 from dp.quality import name_key
@@ -23,6 +30,34 @@ from dp.text import fold
 
 KINDS = ("na_ekranu", "pominje_se", "imitiran")
 MIN_ALIAS_LEN = 3
+FIXES_FILE = "mention_fixes.yaml"
+ABSENT = "nema"
+
+
+def parse_fixes(raw: Any) -> dict[int, dict[str, str]]:
+    """{episode: {character id: presence or "nema"}}; raises ValueError on a bad entry."""
+    out: dict[int, dict[str, str]] = {}
+    for key, chars in (raw or {}).items():
+        try:
+            eid = int(key)
+        except (TypeError, ValueError):
+            raise ValueError(f"{key!r}: the key must be an episode number") from None
+        if not isinstance(chars, dict) or not chars:
+            raise ValueError(f"{eid}: expected 'character_id: presence' lines")
+        for cid, presence in chars.items():
+            if presence not in (*KINDS, ABSENT):
+                raise ValueError(
+                    f"{eid} {cid}: {presence!r} is not one of {', '.join((*KINDS, ABSENT))}"
+                )
+            out.setdefault(eid, {})[str(cid)] = presence
+    return out
+
+
+def load_fixes(seed_dir: Path) -> dict[int, dict[str, str]]:
+    path = seed_dir / FIXES_FILE
+    if not path.exists():
+        return {}
+    return parse_fixes(yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
 def _aliases(conn: sqlite3.Connection) -> dict[str, set[str]]:
@@ -67,8 +102,16 @@ def episode_characters(
     return out
 
 
-def build(conn: sqlite3.Connection, models: tuple[str, ...]) -> dict[str, Any]:
+def build(
+    conn: sqlite3.Connection,
+    models: tuple[str, ...],
+    fixes: dict[int, dict[str, str]] | None = None,
+) -> dict[str, Any]:
     known = {r[0] for r in conn.execute("SELECT id FROM characters")}
+    fixes = fixes or {}
+    unknown = sorted({cid for chars in fixes.values() for cid in chars} - known)
+    if unknown:
+        raise ValueError(f"not in the registry: {', '.join(unknown)}")
     aliases = _aliases(conn)
     order = sorted(aliases, key=len, reverse=True)  # "dragan jove torbica" before "dragan"
     pattern = _pattern(order)
@@ -82,6 +125,11 @@ def build(conn: sqlite3.Connection, models: tuple[str, ...]) -> dict[str, Any]:
             no_description += 1
             continue
         chars = episode_characters(json.loads(desc["data"]), known, aliases)
+        for cid, presence in fixes.get(eid, {}).items():
+            if presence == ABSENT:
+                chars.pop(cid, None)
+            else:
+                chars[cid] = (presence, "vlasnik")
         rows += [(eid, cid, kind, src, None, None) for cid, (kind, src) in chars.items()]
         for idx, start, text in conn.execute(
             "SELECT idx, start_ms, text_fold FROM segments WHERE episode_id=? ORDER BY idx", (eid,)
