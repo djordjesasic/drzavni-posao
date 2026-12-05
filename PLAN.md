@@ -59,7 +59,7 @@ Podrazumevano sve radi lokalno i besplatno. Claude API je rezerva koju pilot mo�
 | Transkripcija | postojeći whisper-server, large-v3 | već radi, bolji je na srpskom od turbo varijante |
 | Ko govori | prepoznavanje glasa trojice glumaca, na procesoru | glumci su stalni, pa je klasifikacija pouzdanija od slepog grupisanja |
 | Glas nije lik | glas daje glumca, a lik određuje jezički model iz konteksta | Čvarkov glumi i Stevicu, Boškić i Boškića starijeg, a tu su i imitacije |
-| Obogaćivanje | lokalni Qwen; Claude samo ako pilot pokaže da Qwen nije dovoljan | bez dodatnog troška |
+| Obogaćivanje | Claude Sonnet 5.5 sa kadrovima (jedan na 10 s), preko Batch API-ja | pilot: Qwen nije bio dovoljan; kadrovi hvataju vizuelne gegove (ukupno oko 110 USD, faza 2) |
 | Baza | jedan SQLite fajl: FTS5 za reči, sqlite-vec za vektore | 2.500 epizoda je malo; nema servera za održavanje |
 | Embedding | bge-m3 na procesoru | višejezičan, dobar za srpski, ne troši grafičku memoriju |
 | Pilot epizode | pretraga ih uključuje sve; kanon se rešava kasnije | možda se traži baš rana epizoda, a kontradikcije pretrazi ne smetaju |
@@ -100,7 +100,7 @@ Svaka epizoda prolazi isti niz koraka, a svaki korak upisuje svoj status u bazu.
 | `enrichment` | JSON opis epizode, model i verzija prompta |
 | `characters`, `aliases` | registar likova: kanonsko ime, vrsta, ko ga glumi, opis, nadimci |
 | `mentions` | lik, epizoda, segment, vrsta: pojavljuje se, pominje se, imitiran je |
-| `eval_queries` | test pitanja i očekivana epizoda |
+| `eval_queries` | nije tabela: test pitanja su u `seed/test_questions.yaml`, meri ih `dp eval` |
 
 Kasnije se dodaje tabela `facts` (subjekat, odnos, objekat, epizoda, segment), na kojoj počivaju biografije i graf veza.
 
@@ -283,8 +283,8 @@ Pretraga vidi samo indeksirane epizode (posle faze 1: 40 pilot epizoda). Kako fa
 Svih oko 2.500 epizoda prolazi isti lanac kao u pilotu, kao pozadinski posao na mini PC-u koji se sam nastavlja posle prekida.
 
 1. **Radnik sa redom poslova.** Jedan proces uzima sledeću epizodu i sledeći korak iz baze. Radi u kontejneru worker, koji se zaustavlja i pokreće skriptom sa Mac-a.
-2. **Preuzimanje sa pauzama.** Jedan video na 20–30 s, uz kolačiće iz browsera ako YouTube počne da odbija. Zvuk za sve epizode zauzima oko 7–10 GB.
-3. **Obziran raspored.** Whisper dobija jedan deo snimka od 2–3 minuta u isto vreme, presečen na tišini, pa postojeći bot ne čeka duže od tridesetak sekundi. Qwen dobija jedan slot. Radnik pauzira u prozoru postojećeg bota i kad servis vrati grešku ili zauzeće.
+2. **Preuzimanje sa pauzama.** Jedan video na 20–30 s, uz rastuću pauzu kad YouTube odbija; kolačići nisu bili potrebni. Zvuk za sve epizode zauzima oko 7–10 GB.
+3. **Obziran raspored.** Whisper dobija jedan deo snimka od 2–3 minuta u isto vreme, presečen na tišini, pa postojeći bot ne čeka duže od tridesetak sekundi. Opisi idu preko Claude Batch API-ja, pa Qwen nije korišćen. Radnik pauzira u prozoru postojećeg bota i kad servis vrati grešku ili zauzeće.
 4. **Rast registra.** Nepoznata imena iz obogaćivanja skupljaju se u listu predloga, sa brojem pojavljivanja. Vlasnik ih jednom nedeljno odobrava ili spaja sa postojećim likom.
 5. **Drugi prolaz za imena.** Kad registar naraste, normalizacija imena i tabela `mentions` računaju se ponovo za sve epizode. To je jeftin korak, bez modela.
 6. **Kontrola kvaliteta.** Automatski se označavaju sumnjive epizode: premalo teksta za trajanje, ponavljanje iste rečenice, više od 30% segmenata „drugi“. Vlasnik pregleda uzorak od 20.
@@ -296,6 +296,13 @@ Svih oko 2.500 epizoda prolazi isti lanac kao u pilotu, kao pozadinski posao na 
 ## Faza 3: servis za pretragu i povezivanje
 
 Osnovna pretraga sadržaja (tačke 1, 2 i 4 ispod, i alati `search_episodes`, `get_episode`, `get_transcript_excerpt`) urađena je unapred u fazi 1b. U fazi 3 ostaju filteri po strukturi, epizode po liku, prag „nije pronađeno“ i web stranica.
+
+**Redosled rada u fazi 3** (posle merenja na celoj seriji, 5. 12.: tačna epizoda u prvih 5 za 39 od 46 pitanja, na prvom mestu za 26):
+
+1. **Epizode po liku.** `GET /characters/{id}/episodes` i MCP alat `character_episodes`, iz tabele `mentions`, redom serije. `find_character` vraća i broj epizoda po prisustvu i prvo pojavljivanje na ekranu. Urađeno 5. 12. Prisustvo je iz automatskih opisa i ume da greši (lik u flešbeku ili dvostrukoj ulozi vodi se kao glumac), pa uputstvo za model traži proveru transkriptom, a vlasnik greške ispravlja u `seed/mention_fixes.yaml` (ispravka pobeđuje opis).
+2. **Prag „nije pronađeno“.** Urađeno 5. 12. Sličnost po smislu ne razdvaja izmišljena pitanja od pravih, pa pretraga vraća `match`: strong kad se reči i smisao slažu oko prve epizode, inače weak. Na 10 izmišljenih pitanja vlasnika (`epizoda: nema` u test pitanjima) svih 10 je weak; od 26 tačnih prvih odgovora 24 su strong. Odluku „nije pronađeno“ donosi model posle čitanja transkripta.
+3. **Filteri po strukturi** (tačka 3 ispod).
+4. **Web stranica.**
 
 Pretraga je jedan HTTP servis na mini PC-u. Chat bot ga koristi kao alat, a model u chatu čita kandidate i presuđuje.
 
@@ -311,12 +318,14 @@ Pretraga je jedan HTTP servis na mini PC-u. Chat bot ga koristi kao alat, a mode
 | Tačka | Namena |
 | --- | --- |
 | `POST /search` | upit i opcioni filteri; vraća kandidate |
+| `GET /episodes` | pretraga po naslovu, sezoni i godini |
+| `GET /catalog` | brojevi epizoda i specijala, raspon sezona i datuma |
 | `GET /episodes/{id}` | metapodaci i opis epizode |
 | `GET /episodes/{id}/transcript` | deo transkripta između dva vremena |
 | `GET /characters` | registar likova, pretraga po nadimku |
-| `GET /characters/{id}/episodes` | epizode u kojima se lik pojavljuje ili pominje |
+| `GET /characters/{id}/episodes` | epizode u kojima se lik pojavljuje, pominje ili je imitiran, redom serije, sa minutima gde se ime izgovara |
 
-MCP server izlaže iste mogućnosti kao alate: `search_episodes`, `get_episode`, `get_transcript_excerpt`, `find_character`. Opis alata upućuje model da opis razloži na signale, pokrene više pretraga, pročita isečke i vrati najviše 3 kandidata sa obrazloženjem.
+MCP server izlaže iste mogućnosti kao alate: `search_episodes`, `search_titles`, `get_episode`, `get_transcript_excerpt`, `find_character`, `character_episodes`, `catalog_info`. Opis alata upućuje model da opis razloži na signale, pokrene više pretraga, pročita isečke i vrati najviše 3 kandidata sa obrazloženjem.
 
 **Načini povezivanja:**
 
@@ -338,8 +347,8 @@ Servis sluša samo na Tailscale adresi mini PC-a. Postojeći servisi ostaju nedo
 Prva faza projekta je završena kada je tačna epizoda u prvih 5 rezultata za bar 80% test pitanja, a na prvom mestu za bar 60%.
 
 1. Vlasnik piše 30–50 opisa epizoda koje zna, onako kako ih pamti: replika, situacija, ko o kome priča, način govora, približan period.
-2. Za svaki opis upisuje se očekivana epizoda u `eval_queries`.
-3. Skripta pušta sva pitanja kroz `/search` i računa pogodak u prvih 1, 5 i 20.
+2. Za svaki opis upisuje se očekivana epizoda u `seed/test_questions.yaml` (do sada 46 pitanja).
+3. Skripta (`dp eval`) pušta sva pitanja kroz pretragu i računa pogodak u prvih 1, 5 i 20. Pitanja o liku („prvi put se pojavljuje“) meri samo razgovor, jer ih rešava `character_episodes`, a ne pretraga po sadržaju.
 4. Za svaki promašaj beleži se uzrok: greška u transkriptu, pogrešan govornik, lik nije prepoznat, opis epizode ne pominje bitan detalj, ili rangiranje.
 5. Popravke idu redom po broju promašaja koje rešavaju. Skripta se pušta posle svake izmene, da se vidi i šta se pokvarilo.
 
@@ -410,6 +419,8 @@ Račun: 15,2 miliona ulaznih i 2,5 miliona izlaznih tokena za opise; za činjeni
 - Poređenje modela na 40 pilot epizoda košta manje od 1 USD i jedino može da pokaže da li se plaćanje isplati.
 
 **Preporuka:** krenuti lokalno. Ako pilot pokaže da Qwen-ovi opisi promašuju likove ili priče, prvi korak je Haiku 5.5, a drugi Sonnet 5.5. Za fazu 5 Claude vredi razmotriti nezavisno od ishoda pilota. Vlasnik je odobrio jednokratni trošak do 30 USD.
+
+**Stvarno (faza 2):** izabran je Sonnet 5.5 sa kadrovima, preko Batch API-ja. Opisi svih epizoda i ponovni opis 503 epizode posle rasta registra koštali su oko 110 USD, uz kredit koji je vlasnik dopunjavao. Transkripcija je trajala oko 16 dana, najviše zbog čekanja na toplotu.
 
 ## Rizici i otvorena pitanja
 
