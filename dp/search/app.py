@@ -4,7 +4,7 @@ import hmac
 import sqlite3
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
@@ -124,6 +124,21 @@ def search(req: SearchRequest, conn: Conn) -> dict[str, Any]:
 @app.get("/characters")
 def characters(conn: Conn, q: str = "") -> list[dict[str, Any]]:
     return catalog.find_characters(conn, q)
+@app.get("/characters/{character_id}/episodes")
+def character_episodes(
+    character_id: Annotated[str, Path(max_length=100)],
+    conn: Conn,
+    presence: Literal["na_ekranu", "pominje_se", "imitiran"] | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict[str, Any]:
+    """Episodes where the character is on screen, mentioned or imitated, in series order."""
+    res = catalog.character_episodes(conn, character_id, presence, limit, offset)
+    if res is None:
+        raise HTTPException(404, "character not found")
+    return res
+
+
 
 
 # Mounted last so the API routes above take precedence; serves /mcp.

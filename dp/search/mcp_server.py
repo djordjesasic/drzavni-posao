@@ -120,10 +120,45 @@ def find_character(name: str) -> list[dict[str, Any]]:
     """Look up characters by name or nickname (diacritics-insensitive substring match).
 
     Returns canonical id, name, kind (glavni, na_ekranu, samo_u_prici, samo_glas),
-    who plays them (for double roles), short description and all aliases.
+    who plays them (for double roles), short description, all aliases and episodes:
+    how many episodes have the character per presence (na_ekranu, pominje_se,
+    imitiran) and first_on_screen, the first episode with the character on screen.
     """
     with _db() as conn:
         return catalog.find_characters(conn, name)
+
+
+@mcp.tool()
+def character_episodes(
+    character: str, presence: str | None = None, limit: int = 50, offset: int = 0
+) -> dict[str, Any]:
+    """Episodes of one character in series order (first appearance first).
+
+    character is an id from find_character or a name that matches exactly one
+    character. presence filters: na_ekranu (on screen), pominje_se (mentioned),
+    imitiran (imitated). Each episode has its presence, how many times the transcript
+    says the name, the first such moments and a YouTube link to the first one.
+    Presence comes from the automatic episode descriptions and can be wrong (e.g. a
+    double role or a flashback): check the transcript before naming a first appearance.
+    total is the count for the filter; page with offset. limit is 1-500.
+    """
+    if presence is not None and presence not in catalog.PRESENCE:
+        raise ToolError(f"presence must be one of {', '.join(catalog.PRESENCE)}")
+    with _db() as conn:
+        cid = character.strip()
+        if conn.execute("SELECT 1 FROM characters WHERE id=?", (cid,)).fetchone() is None:
+            found = catalog.find_characters(conn, cid)
+            if len(found) != 1:
+                names = ", ".join(f"{c['id']} ({c['name']})" for c in found[:10])
+                raise ToolError(
+                    f"'{character}' matches {len(found)} characters"
+                    + (f": {names}. Pass one id." if found else "; try find_character.")
+                )
+            cid = found[0]["id"]
+        res = catalog.character_episodes(conn, cid, presence, max(1, min(limit, 500)), offset)
+        if res is None:
+            raise ToolError(f"character '{cid}' not found")
+        return res
 
 
 @mcp.tool()

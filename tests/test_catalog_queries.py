@@ -48,6 +48,57 @@ def test_find_characters_returns_aliases(conn: sqlite3.Connection) -> None:
     assert len(catalog.find_characters(conn, "")) == len(parse_seed(SEED))
 
 
+def _mentions(conn: sqlite3.Connection) -> None:
+    """Boškić stariji: mentioned in 1, on screen in the special and in 2 (said twice)."""
+    conn.executemany(
+        "INSERT INTO mentions (episode_id, character_id, kind, source, segment_idx, start_ms) "
+        "VALUES (?, 'boskic_stariji', ?, ?, ?, ?)",
+        [
+            (2, "na_ekranu", "opis", None, None),
+            (2, "pominje_se", "transkript", 7, 95_000),
+            (2, "pominje_se", "transkript", 3, 61_500),
+            (10001, "na_ekranu", "opis", None, None),
+            (1, "pominje_se", "ime", None, None),
+        ],
+    )
+    conn.commit()
+
+
+def test_character_episodes_in_series_order(conn: sqlite3.Connection) -> None:
+    _mentions(conn)
+    res = catalog.character_episodes(conn, "boskic_stariji")
+    assert res is not None
+    assert res["character"]["name"] == "Boškić stariji"
+    assert res["total"] == 3
+    assert res["episodes_by_presence"] == {"na_ekranu": 2, "pominje_se": 1, "first_on_screen": 2}
+    # The special (2012-12-31) comes after episode 2 (2012-10-23), by air date.
+    assert [(e["episode"], e["presence"]) for e in res["episodes"]] == [
+        (1, "pominje_se"), (2, "na_ekranu"), (10001, "na_ekranu"),
+    ]  # fmt: skip
+    ep2 = res["episodes"][1]
+    assert ep2["name_said"] == 2 and ep2["name_said_at"] == ["1:01", "1:35"]
+    assert ep2["youtube_url"].endswith("v=b&t=61s")
+    assert res["episodes"][0]["youtube_url"].endswith("v=a")  # name never said: no time
+    on_screen = catalog.character_episodes(conn, "boskic_stariji", "na_ekranu", limit=1, offset=1)
+    assert on_screen is not None and on_screen["total"] == 2
+    assert [e["episode"] for e in on_screen["episodes"]] == [10001]
+    assert catalog.character_episodes(conn, "nepostojeci") is None
+
+
+def test_character_counts_in_find_and_retired_hidden(conn: sqlite3.Connection) -> None:
+    _mentions(conn)
+    conn.execute(
+        "UPDATE episodes SET retired=1, retired_video_id=video_id, video_id=NULL WHERE id=2"
+    )
+    conn.commit()
+    (c,) = catalog.find_characters(conn, "boškić stariji")
+    assert c["episodes"] == {"na_ekranu": 1, "pominje_se": 1, "first_on_screen": 10001}
+    res = catalog.character_episodes(conn, "boskic_stariji")
+    assert res is not None and [e["episode"] for e in res["episodes"]] == [1, 10001]
+    (none,) = catalog.find_characters(conn, "stevica")
+    assert none["episodes"] == {}
+
+
 def test_summary_separates_specials(conn: sqlite3.Connection) -> None:
     s = catalog.catalog_summary(conn)
     assert s["episodes"] == {"count": 2, "hours": 1.5}

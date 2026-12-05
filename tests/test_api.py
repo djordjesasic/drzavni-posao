@@ -66,6 +66,11 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
         """INSERT INTO episodes (id, video_id, season, title, air_date, duration_s)
            VALUES (2036, 'abc123', 12, 'Na potpis', '2023-09-25', 731)"""
     )
+    conn.executemany(
+        "INSERT INTO mentions (episode_id, character_id, kind, source, segment_idx, start_ms) "
+        "VALUES (2036, 'boskic_stariji', ?, ?, ?, ?)",
+        [("na_ekranu", "opis", None, None), ("pominje_se", "transkript", 1, 100_000)],
+    )
     conn.commit()
     conn.close()
     _add_content(db, db.parent)
@@ -123,7 +128,7 @@ def test_mcp_lists_and_calls_tools(client: TestClient) -> None:
     names = {t["name"] for t in r.json()["result"]["tools"]}
     assert {
         "search_episodes", "search_titles", "get_episode", "get_transcript_excerpt",
-        "find_character", "catalog_info",
+        "find_character", "character_episodes", "catalog_info",
     } <= names  # fmt: skip
     r = client.post(
         "/mcp",
@@ -290,3 +295,27 @@ def test_mcp_content_tools(client: TestClient) -> None:
         _mcp_call(client, "get_transcript_excerpt", {"episode": 1, "start_s": 0})
     )
     assert _mcp_call(client, "search_episodes", {"query": "  "})["isError"]
+
+
+def test_character_episodes_route(client: TestClient) -> None:
+    res = client.get("/characters/boskic_stariji/episodes", headers=AUTH).json()
+    (ep,) = res["episodes"]
+    assert ep["episode"] == 2036 and ep["presence"] == "na_ekranu"
+    assert ep["name_said_at"] == ["1:40"] and ep["youtube_url"].endswith("&t=100s")
+    assert client.get("/characters/nema/episodes", headers=AUTH).status_code == 404
+    bad = client.get("/characters/boskic_stariji/episodes?presence=glavni", headers=AUTH)
+    assert bad.status_code == 422
+    found = client.get("/characters?q=boskic stariji", headers=AUTH).json()
+    assert found[0]["episodes"] == {"na_ekranu": 1, "first_on_screen": 2036}
+
+
+def test_mcp_character_episodes(client: TestClient) -> None:
+    by_name = _mcp_call(client, "character_episodes", {"character": "Boškić stariji"})
+    assert '"episode": 2036' in json.dumps(by_name)
+    by_id = _mcp_call(client, "character_episodes", {"character": "boskic_stariji"})
+    assert by_id["structuredContent"] == by_name["structuredContent"]
+    many = _mcp_call(client, "character_episodes", {"character": "marjanovic"})
+    assert many["isError"] and "direktor_marjanovic" in json.dumps(many)
+    assert _mcp_call(client, "character_episodes", {"character": "xyzq"})["isError"]
+    bad = _mcp_call(client, "character_episodes", {"character": "boskic", "presence": "x"})
+    assert bad["isError"] and "presence must be" in json.dumps(bad)
