@@ -49,7 +49,10 @@ def search_episodes(query: str, limit: int = 10) -> dict[str, Any]:
 
     Searches the transcripts and episode descriptions by words (diacritics-insensitive)
     and by meaning. Use short queries, one memory or quote each, and run several.
-    Returns indexed_episodes (how many episodes are searchable) and results, best first:
+    Returns indexed_episodes (how many episodes are searchable), match and results.
+    match says how well the best result fits: strong (words and meaning agree on it),
+    weak (it may not be in the series at all; read its transcript before answering) or
+    none. Results, best first:
     episode, title, season, air date, minute and YouTube link of the best matching
     moment, what matched (transkript, opis, priča, imitacija, replika), a snippet, a score
     and has_description. An episode without a description is found by its transcript only
@@ -58,10 +61,7 @@ def search_episodes(query: str, limit: int = 10) -> dict[str, Any]:
     if not query.strip():
         raise ToolError("query must not be empty")
     with _db() as conn:
-        return {
-            "indexed_episodes": content.indexed_count(conn),
-            "results": content.search_content(conn, query, max(1, min(limit, 20))),
-        }
+        return content.search_response(conn, query, max(1, min(limit, 20)))
 
 
 @mcp.tool()

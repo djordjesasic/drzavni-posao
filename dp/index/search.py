@@ -13,6 +13,12 @@ from dp.text import fold
 log = logging.getLogger(__name__)
 
 RRF_K = 60
+# "Not found" cannot be read from a similarity: questions about episodes that do not
+# exist score as high by meaning (0.56-0.69) as real hits (0.51-0.84). What separates
+# them is agreement: the top episode near the top of both lists. Score >= 2/(K+2) means
+# its two ranks are (1, 1..3), (2, 1..2) or (3, 1). Measured 5. 12. on 46 real and 10
+# invented questions: 23 of 26 right first answers are strong, 0 of 10 invented ones.
+STRONG_SCORE = 2 / (RRF_K + 2)
 # Windows of active episodes only, applied at the source so retired ones neither take
 # candidate slots nor memory (the same active-episode rule as dp.db.active_video_id).
 ACTIVE_EPISODE = "e.retired = 0 AND e.video_id IS NOT NULL"  # e = episodes
@@ -82,6 +88,14 @@ class Vectors:
         sims = self.m @ q
         order = np.argsort(-sims)[:n]
         return [int(self.ids[i]) for i in order]
+
+
+def match(results: list[dict[str, Any]]) -> str:
+    """How well the best result matches: strong (both lists agree on it), weak (it may
+    not be in the series at all: read the transcript before answering) or none."""
+    if not results:
+        return "none"
+    return "strong" if results[0]["score"] >= STRONG_SCORE else "weak"
 
 
 def search(

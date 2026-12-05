@@ -114,16 +114,16 @@ class SearchRequest(BaseModel):
 
 @app.post("/search")
 def search(req: SearchRequest, conn: Conn) -> dict[str, Any]:
-    """Episodes by content (transcripts and descriptions), best first."""
-    return {
-        "indexed_episodes": content.indexed_count(conn),
-        "results": content.search_content(conn, req.query, req.limit),
-    }
+    """Episodes by content (transcripts and descriptions), best first; match is strong,
+    weak (maybe not in the series) or none."""
+    return content.search_response(conn, req.query, req.limit)
 
 
 @app.get("/characters")
 def characters(conn: Conn, q: str = "") -> list[dict[str, Any]]:
     return catalog.find_characters(conn, q)
+
+
 @app.get("/characters/{character_id}/episodes")
 def character_episodes(
     character_id: Annotated[str, Path(max_length=100)],
@@ -137,8 +137,6 @@ def character_episodes(
     if res is None:
         raise HTTPException(404, "character not found")
     return res
-
-
 
 
 # Mounted last so the API routes above take precedence; serves /mcp.

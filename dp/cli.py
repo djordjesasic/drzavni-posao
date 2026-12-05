@@ -330,8 +330,12 @@ def cmd_eval(args: argparse.Namespace) -> None:
     res = eval_run.evaluate(_db(), questions, lambda texts: embed_client.embed(s.embed_url, texts))
     for q in res["questions"]:
         mark = "-" if not q["in_index"] else (q["rank"] or "x")
-        print(f"[{mark:>2}] {q['expected']}  top={q['top']}  {q['query'][:70]}")
+        print(f"[{mark:>2}] {q['expected']} {q['match']:<6} top={q['top']}  {q['query'][:70]}")
     print(f"top1 {res['top1']}  top5 {res['top5']}  top20 {res['top20']} (questions in the index)")
+    print(
+        f"strong matches right first {res['strong_right']}; right first answers strong "
+        f"{res['right_strong']}; questions about nothing in the series weak {res['absent_weak']}"
+    )
 
 
 def cmd_search(args: argparse.Namespace) -> None:

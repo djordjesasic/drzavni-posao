@@ -1,4 +1,7 @@
-"""Run the owner's test questions through search and count hits in the top 1/5/20."""
+"""Run the owner's test questions through search and count hits in the top 1/5/20.
+
+A question with `epizoda: nema` is about something the series does not have: it should
+get a weak match (dp.index.search.match), never a strong one."""
 
 import sqlite3
 from collections.abc import Callable
@@ -8,7 +11,7 @@ from typing import Any
 import numpy as np
 import yaml
 
-from dp.index.search import ACTIVE_EPISODE, Vectors, search
+from dp.index.search import ACTIVE_EPISODE, Vectors, match, search
 
 
 def load_questions(path: Path) -> list[dict[str, Any]]:
@@ -20,6 +23,7 @@ def load_questions(path: Path) -> list[dict[str, Any]]:
             {
                 "query": str(q["pitanje"]),
                 "episode": int(ep) if str(ep or "").strip().isdigit() else None,
+                "absent": str(ep or "").strip().lower() == "nema",
                 "note": q.get("napomena") or "",
             }
         )
@@ -49,7 +53,8 @@ def evaluate(
         rows.append(
             {
                 "query": q["query"],
-                "expected": expected,
+                "expected": "nema" if q["absent"] else expected,
+                "match": match(res),
                 "in_index": in_index,
                 "rank": rank,
                 "top": [r["episode_id"] for r in res[:5]],
@@ -64,4 +69,16 @@ def evaluate(
         h = sum(1 for r in scored if r["rank"] and r["rank"] <= k)
         return f"{h}/{n}"
 
-    return {"top1": hit(1), "top5": hit(5), "top20": hit(20), "questions": rows}
+    first = [r for r in scored if r["rank"] == 1]
+    strong = [r for r in scored if r["match"] == "strong"]
+    absent = [r for r in rows if r["expected"] == "nema"]
+    return {
+        "top1": hit(1),
+        "top5": hit(5),
+        "top20": hit(20),
+        # Strong matches should be right, and right first answers should be strong.
+        "strong_right": f"{sum(1 for r in strong if r['rank'] == 1)}/{len(strong)}",
+        "right_strong": f"{sum(1 for r in first if r['match'] == 'strong')}/{len(first)}",
+        "absent_weak": f"{sum(1 for r in absent if r['match'] != 'strong')}/{len(absent)}",
+        "questions": rows,
+    }

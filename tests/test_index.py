@@ -289,6 +289,26 @@ def test_eval_counts_only_indexed_questions(tmp_path: Path) -> None:
     assert [q["in_index"] for q in res["questions"]] == [True, True, False, False]
 
 
+def test_match_is_strong_only_when_words_and_meaning_agree(tmp_path: Path) -> None:
+    s, conn = _db(tmp_path)
+    for eid in (254, 612, 487):
+        build.do_index(s, conn, eid, fake_embed)
+    hits = search.search(conn, "grejao sendvic na laptopu", fake_embed)
+    assert hits[0]["episode_id"] == 612 and search.match(hits) == "strong"
+    # No word matches: only the meaning list has candidates, so nothing is sure.
+    assert search.match(search.search(conn, "kuca od cokolade", fake_embed)) == "weak"
+    assert search.match([]) == "none"
+    qs = tmp_path / "q.yaml"
+    qs.write_text(
+        "pitanja:\n"
+        "  - {pitanje: 'grejao sendvic na laptopu', epizoda: 612}\n"
+        "  - {pitanje: 'kuca od cokolade', epizoda: nema}\n"
+    )
+    res = eval_run.evaluate(conn, qs, fake_embed)
+    assert (res["strong_right"], res["right_strong"], res["absent_weak"]) == ("1/1", "1/1", "1/1")
+    assert res["questions"][1]["expected"] == "nema"
+
+
 def test_notes_parse_both_forms_and_reject_bad_entries() -> None:
     from dp.index import notes
 

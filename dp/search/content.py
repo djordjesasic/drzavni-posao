@@ -12,7 +12,7 @@ from dp.config import get_settings
 from dp.db import active_video_id
 from dp.enrich.store import index_description
 from dp.index import embed as embed_client
-from dp.index.search import Vectors, search
+from dp.index.search import Vectors, match, search
 from dp.search.catalog import youtube_url
 from dp.transcribe.speakers import OTHER, SURE_SCORE
 
@@ -149,3 +149,9 @@ def transcript_excerpt(
         "youtube_url": youtube_url(vid, start_s),
         "lines": lines,
     }
+
+
+def search_response(conn: sqlite3.Connection, query: str, limit: int = 10) -> dict[str, Any]:
+    """POST /search and the MCP tool: results plus how strong the best match is."""
+    results = search_content(conn, query, limit)
+    return {"indexed_episodes": indexed_count(conn), "match": match(results), "results": results}

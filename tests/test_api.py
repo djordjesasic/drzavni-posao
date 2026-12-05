@@ -243,6 +243,7 @@ def test_content_search_links_to_the_minute(client: TestClient) -> None:
     assert top["episode"] == 2036 and top["title"] == "Na potpis"
     assert top["minute"] == "1:40" and top["youtube_url"].endswith("v=abc123&t=100s")
     assert top["has_description"] is True
+    assert body["match"] in ("strong", "weak")
     assert client.post("/search", json={"query": ""}, headers=AUTH).status_code == 422
 
 

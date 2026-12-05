@@ -3,7 +3,8 @@
 # Kako popuniti:
 #   pitanje  – napiši tačno kako bi stvarno kucao, sa greškama, bez kvačica, šta god.
 #              NE gledaj epizodu pre pisanja; poenta je sećanje, ne citat.
-#   epizoda  – broj epizode koja je tačan odgovor (iz spiska ispod).
+#   epizoda  – broj epizode koja je tačan odgovor (iz spiska ispod), ili "nema" kad
+#              pitanje opisuje nešto čega u seriji nema (pretraga ne sme da bude sigurna).
 #   minut    – (opciono) otprilike kad se to dešava, "m:ss" ili samo "m".
 #   tip      – (opciono) radnja | citat | lik | gost | mesto | drugo
 #   napomena – (opciono) bilo šta: "nisam siguran", "ima dve slične" ...
@@ -120,7 +121,7 @@ pitanja:
     napomena: "van pilota"
 
   - pitanje: "gde se pojavljuje biljan ristic"
-    epizoda: 988
+    epizoda: 987
     tip: ""
     napomena: ""
   # Dodato 2026-11-16 posle probe u Claude Desktop-u.
@@ -275,3 +276,55 @@ pitanja:
     epizoda: 304
     tip: ""
     napomena: ""
+
+  # Izmišljene epizode (5. 12.): pretraga ne sme da bude sigurna.
+
+  - pitanje: "epizoda kada dolazi baba cvarkov u kancelariju"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda kada dragan postaje predsednik Srbije"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda kada se Zivko Marjanovic vraca na celo firme"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda kada se Boskic i Magda vencavaju"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda kada se Dragan obogatio i izasao iz kredita"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda sa novakom djokovicem"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda cvarkov popravlja traktor"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda kada bosic postaje generalni direktor"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda kada se jagoda i dule postar vencavaju"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
+
+  - pitanje: "epizoda kada pada vlast i narod proteruje arhivatore"
+    epizoda: nema
+    tip: ""
+    napomena: "izmišljeno"
